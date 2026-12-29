@@ -1,0 +1,8 @@
+# build output
+build/
+out/*.idsig
+
+# signing keys — never commit
+*.keystore
+*.jks
+*.p12
