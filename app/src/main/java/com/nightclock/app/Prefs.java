@@ -80,6 +80,12 @@ public final class Prefs {
     private static final String K_COLON_BLINK = "colon_blink";
     private static final String K_CHARGE_LIMIT = "charge_limit";
     private static final String K_CLOCK_SCALE = "clock_scale";
+    private static final String K_LANGUAGE = "language";
+
+    /** Interface language values (Prefs.getLanguage / setLanguage). */
+    public static final int LANG_SYSTEM = 0;
+    public static final int LANG_ZH = 1;
+    public static final int LANG_EN = 2;
 
     private final SharedPreferences sp;
 
@@ -234,6 +240,15 @@ public final class Prefs {
 
     public void setShowYear(boolean v) {
         sp.edit().putBoolean(K_SHOW_YEAR, v).apply();
+    }
+
+    /** Interface language: 0 = follow system, 1 = 简体中文, 2 = English. */
+    public int getLanguage() {
+        return readInt(K_LANGUAGE, LANG_SYSTEM, LANG_SYSTEM, LANG_EN);
+    }
+
+    public void setLanguage(int v) {
+        sp.edit().putInt(K_LANGUAGE, Ui.clamp(v, LANG_SYSTEM, LANG_EN)).apply();
     }
 
     // ---------- charging control (root) ----------

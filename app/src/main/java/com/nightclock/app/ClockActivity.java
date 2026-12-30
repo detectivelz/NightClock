@@ -119,6 +119,7 @@ public class ClockActivity extends Activity implements SensorEventListener {
         super.onCreate(savedInstanceState);
         Ui.init(getApplicationContext());
         prefs = new Prefs(this);
+        Lang.apply(prefs.getLanguage());
         charging = new ChargingController(this);
         charging.setListener(new Runnable() {
             @Override
@@ -166,7 +167,7 @@ public class ClockActivity extends Activity implements SensorEventListener {
 
         controlsContainer = new FrameLayout(this);
         gearButton = new GearButton(this);
-        gearButton.setContentDescription("设置");
+        gearButton.setContentDescription(Lang.t("设置", "Settings"));
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
                 Ui.dp(this, 56), Ui.dp(this, 56), Gravity.BOTTOM | Gravity.END);
         glp.bottomMargin = Ui.dp(this, 24);
@@ -855,6 +856,29 @@ public class ClockActivity extends Activity implements SensorEventListener {
     // ======================================================================
     void onColorChanged() {
         applySettingsToViews();
+    }
+
+    /**
+     * The language chip was tapped: switch the active language and rebuild the settings panel in place so
+     * every label (and the clock's date line) appears in the new language while the settings stay open.
+     */
+    void onLanguageChanged() {
+        Lang.apply(prefs.getLanguage());
+        if (root == null) return;
+        if (settingsPanel != null) root.removeView(settingsPanel);
+        settingsPanel = new SettingsPanel(this, prefs);
+        settingsPanel.setVisibility(View.GONE);
+        root.addView(settingsPanel, new FrameLayout.LayoutParams(MATCH, MATCH));
+        applySettingsToViews();
+        if (settingsOpen) {
+            settingsPanel.refreshAll();
+            settingsPanel.setVisibility(View.VISIBLE);
+            settingsPanel.setAlpha(1f);
+            settingsPanel.setTranslationY(0f);
+            refreshSettingsLive();
+            refreshChargingUi();
+        }
+        if (clockView != null) tickNow();
     }
 
     void onPrefsChanged() {

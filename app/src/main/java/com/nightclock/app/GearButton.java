@@ -21,7 +21,7 @@ public class GearButton extends View {
         d = c.getResources().getDisplayMetrics().density;
         setClickable(true);
         setFocusable(true);
-        setContentDescription("设置");
+        setContentDescription(Lang.t("设置", "Settings"));
         setBackground(Ui.ripple(c, M3.PRIMARY_CONTAINER, 16f, M3.alpha(M3.ON_PRIMARY_CONTAINER, 0x33)));
         if (Build.VERSION.SDK_INT >= 21) {
             setElevation(3f * d);

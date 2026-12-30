@@ -321,9 +321,9 @@ public class ChargingController {
     // ======================================================================
     public String getStatusText(int level) {
         int lv = level >= 0 ? level : getLastLevel();
-        String lvText = lv >= 0 ? ("当前电量 " + lv + "%") : "电量读取中";
+        String lvText = lv >= 0 ? Lang.t("当前电量 " + lv + "%", "Battery " + lv + "%") : Lang.t("电量读取中", "Reading battery…");
         if (!prefs.isChargeLimitEnabled()) {
-            return lvText + " · 功能未开启（开启后才会请求 root 权限）";
+            return lvText + Lang.t(" · 功能未开启（开启后才会请求 root 权限）", " · off (root is requested only when switched on)");
         }
         int st;
         int strat;
@@ -337,27 +337,27 @@ public class ChargingController {
         }
         switch (st) {
             case STATE_IDLE:
-                return lvText + " · 正在准备…";
+                return lvText + Lang.t(" · 正在准备…", " · preparing…");
             case STATE_DETECTING:
-                return lvText + " · 正在检测 root 权限与充电控制节点…";
+                return lvText + Lang.t(" · 正在检测 root 权限与充电控制节点…", " · checking root access and charging control nodes…");
             case STATE_NO_ROOT:
-                return lvText + " · 无法控制：未获得 root 权限（未 root 的手机不支持直接控制充电）";
+                return lvText + Lang.t(" · 无法控制：未获得 root 权限（未 root 的手机不支持直接控制充电）", " · can't control: root access not granted (an unrooted phone cannot control charging directly)");
             case STATE_NO_NODE:
-                return lvText + " · 无法控制：没有找到兼容的充电控制节点（机型或内核不支持）";
+                return lvText + Lang.t(" · 无法控制：没有找到兼容的充电控制节点（机型或内核不支持）", " · can't control: no compatible charging control node found (unsupported device or kernel)");
             case STATE_ERROR:
-                return lvText + " · 写入充电控制节点失败，请点「重新检测」";
+                return lvText + Lang.t(" · 写入充电控制节点失败，请点「重新检测」", " · failed to write the charging control node — tap Recheck");
             case STATE_READY:
                 if (strat == ChargeLogic.STRAT_THRESHOLDS) {
-                    return lvText + " · 已写入内核充电阈值 20%–80%，由内核自动停止/恢复充电";
+                    return lvText + Lang.t(" · 已写入内核充电阈值 20%–80%，由内核自动停止/恢复充电", " · kernel charge thresholds 20%–80% written; the kernel stops and resumes charging automatically");
                 }
-                String nodeInfo = "（节点 " + nd + "）";
+                String nodeInfo = Lang.t("（节点 " + nd + "）", " (node " + nd + ")");
                 if (!chOn) {
-                    return lvText + " · 充电已暂停：到 80% 自动停止，降到 20% 自动恢复" + nodeInfo;
+                    return lvText + Lang.t(" · 充电已暂停：到 80% 自动停止，降到 20% 自动恢复", " · charging paused: stops at 80%, resumes at 20%") + nodeInfo;
                 }
                 if (lv >= 0 && lv <= ChargeLogic.RESUME_LEVEL) {
-                    return lvText + " · 已恢复充电（电量 ≤ 20%），到 80% 自动停止" + nodeInfo;
+                    return lvText + Lang.t(" · 已恢复充电（电量 ≤ 20%），到 80% 自动停止", " · charging resumed (battery ≤ 20%); stops at 80%") + nodeInfo;
                 }
-                return lvText + " · 正在充电：到 80% 自动停止，降到 20% 自动恢复" + nodeInfo;
+                return lvText + Lang.t(" · 正在充电：到 80% 自动停止，降到 20% 自动恢复", " · charging: stops at 80%, resumes at 20%") + nodeInfo;
             default:
                 return lvText;
         }

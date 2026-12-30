@@ -12,6 +12,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -24,8 +25,9 @@ import java.util.Locale;
  * The clock face. Four styles:
  *   0 FLIP - light-grey rounded heavy digits, square colon (reference 1, without the split line)
  *   1 LCD  - angular seven-segment digits, round colon dots, colour measured from the LCD reference
- *   2 CARD - two rounded dark flip cards with a thin split line, condensed Rubik Bold digits and a
- *            small AM/PM label in the hour card (layout and colours measured on ref/ref_flipcard.png)
+ *   2 CARD - rounded dark flip cards with a thin split line, condensed Rubik Bold digits and a
+ *            small AM/PM label in the hour card (layout and colours measured on ref/ref_flipcard.png);
+ *            v1.9: seconds are a third identical flip card and every digit change plays a split-flap flip
  *   3 DOTS - LED dot-matrix clock (ref/ref_dots.png): a 7-row grid of glowing round LEDs on pure
  *            black, 5×7 dot font (slashed zero), 1-dot gaps and single-LED colons
  *   4 PANEL - the same LED digits with the unlit LEDs kept dimly visible (whole LED panel, ref/ref_dots.png)
@@ -91,8 +93,10 @@ public class ClockView extends View {
     private static final float CARD_PM_SIZE = 0.105f;    // AM/PM label em / C
     private static final float CARD_PM_LEFT = 0.0734f;   // AM/PM ink-left / C
     private static final float CARD_PM_COND = 0.80f;     // AM/PM horizontal squeeze
-    private static final float CARD_SEC = 0.42f;         // seconds em / C when “显示秒” is on
-    private static final float CARD_SEC_GAP = 0.16f;     // gap between the minute card and the seconds / C
+    private static final long CARD_FLIP_MS = 430L;       // split-flap animation length (ms)
+    private static final float CARD_FLIP_SPLIT = 0.40f;  // share of the flip spent on the upper leaf falling
+    private static final float CARD_FLIP_SHADE_TOP = 150f; // max darkening (alpha) of the falling upper leaf
+    private static final float CARD_FLIP_SHADE_BOT = 120f; // max darkening (alpha) of the swinging lower leaf
     private static final float CARD_LIP = 0.007f;        // faint lit lip just above the split line / C
     private static final float CARD_BEVEL = 0.006f;      // soft lit bevel just below the split line / C
     private static final float CARD_NOTCH = 0.0325f;     // hinge notch radius at the card edges / C
@@ -203,6 +207,11 @@ public class ClockView extends View {
     private String secondText = "00";
     private String dateText = "";
     private boolean afternoon = false;
+
+    // Split-flap animation of the CARD style: for each card (0 hour, 1 minute, 2 second) the text the
+    // card showed before the current flip and the uptime (ms) when that flip started (-1 = idle).
+    private final String[] cardFlipFrom = new String[3];
+    private final long[] cardFlipStart = {-1L, -1L, -1L};
     private long lastMillis = -1;
 
     private final SimpleDateFormat timeFormat24 = new SimpleDateFormat("HH:mm:ss", Locale.US);
@@ -210,6 +219,8 @@ public class ClockView extends View {
     private final SimpleDateFormat amPmFormat = new SimpleDateFormat("a", Locale.US);
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("M月d日 EEEE", Locale.CHINA);
     private final SimpleDateFormat dateFormatYear = new SimpleDateFormat("yyyy年M月d日 EEEE", Locale.CHINA);
+    private final SimpleDateFormat dateFormatEn = new SimpleDateFormat("EEE, MMM d", Locale.US);
+    private final SimpleDateFormat dateFormatYearEn = new SimpleDateFormat("EEE, MMM d, yyyy", Locale.US);
 
     public ClockView(Context c) {
         this(c, null);
@@ -341,6 +352,7 @@ public class ClockView extends View {
     }
 
     public void applyMillis(long millis) {
+        boolean first = lastMillis < 0L;
         lastMillis = millis;
         Date d = new Date(millis);
         boolean h24 = use24Hour || timeOnly;
@@ -349,16 +361,36 @@ public class ClockView extends View {
         String mm = full.substring(3, 5);
         String ss = full.substring(6, 8);
         boolean pm = !h24 && amPmFormat.format(d).equalsIgnoreCase("PM");
-        String dt = showDate ? (showYear ? dateFormatYear.format(d) : dateFormat.format(d)) : "";
+        String dt = "";
+        if (showDate) {
+            if (Lang.isEnglish()) dt = (showYear ? dateFormatYearEn : dateFormatEn).format(d);
+            else dt = (showYear ? dateFormatYear : dateFormat).format(d);
+        }
 
         if (!hh.equals(hourText) || !mm.equals(minuteText) || !ss.equals(secondText)
                 || !dt.equals(dateText) || pm != afternoon) {
+            // Flip Cards: every changed card plays the split-flap animation (not on the very first tick
+            // and not when the text length changes, e.g. switching between 12 h / 24 h or hiding seconds).
+            boolean animate = !first && clockStyle == Prefs.STYLE_CARD;
+            long now = SystemClock.uptimeMillis();
+            startCardFlip(0, hourText, hh, animate, now);
+            startCardFlip(1, minuteText, mm, animate, now);
+            startCardFlip(2, secondText, ss, animate, now);
             hourText = hh;
             minuteText = mm;
             secondText = ss;
             dateText = dt;
             afternoon = pm;
             invalidate();
+        }
+    }
+
+    private void startCardFlip(int idx, String from, String to, boolean animate, long now) {
+        if (animate && from != null && from.length() == to.length() && from.length() > 0 && !from.equals(to)) {
+            cardFlipFrom[idx] = from;
+            cardFlipStart[idx] = now;
+        } else {
+            cardFlipStart[idx] = -1L;
         }
     }
 
@@ -773,21 +805,12 @@ public class ClockView extends View {
 
     private void drawCard(Canvas canvas, float w, float h, boolean withSec, String secondary,
                           boolean label, float shiftX, float shiftY) {
-        final float cond = CARD_CONDENSE;
         final boolean hasSec = secondary.length() > 0;
 
-        // Fixed-width seconds block (right of the minute card), in units of C: two digit slots as wide
-        // as the widest figure, and each second digit is centred in its own slot. The clock therefore
-        // keeps exactly the same size and position every second (nothing jumps when the seconds tick).
-        paint.setStyle(Paint.Style.FILL);
-        paint.setStrokeWidth(0f);
-        paint.setTypeface(cardTf);
-        paint.setTextAlign(Paint.Align.LEFT);
-        paint.setTextSize(100f);
-        float secSlot = paint.measureText("0") / 100f * CARD_SEC * cond;   // one digit slot / C
-        float secWRatio = withSec ? 2f * secSlot : 0f;
-        float secGap = CARD_SEC_GAP;
-        float pairW = 2f + CARD_GAP + (withSec ? secGap + secWRatio : 0f);
+        // v1.9: with “Show seconds” the clock is three identical flip cards (HH · MM · SS); without it,
+        // two. Each card is C wide and the gap between cards is CARD_GAP × C.
+        final int n = withSec ? 3 : 2;
+        float pairW = n + (n - 1) * CARD_GAP;
         float secRatio = 0.17f, secGapY = 0.16f;
         float heightDen = 1f + (hasSec ? secGapY + 0.80f * secRatio : 0f);
         float padX = 0.05f * w, padY = 0.045f * h;
@@ -806,28 +829,56 @@ public class ClockView extends View {
         float totalW = pairW * C;
         float x0 = cx - totalW / 2f;                 // left edge of the hour card
         float cardsTop = y0 + shiftY;
-        float cardsW = (2f + CARD_GAP) * C;
-        float cardsRight = x0 + cardsW;
+        float step = (1f + CARD_GAP) * C;
+
+        String[] texts = {hourText, minuteText, secondText};
+        long now = SystemClock.uptimeMillis();
+        boolean animating = false;
+        for (int i = 0; i < n; i++) {
+            float left = x0 + i * step;
+            long startMs = cardFlipStart[i];
+            String from = cardFlipFrom[i];
+            float p = (startMs >= 0L && from != null) ? (now - startMs) / (float) CARD_FLIP_MS : 1f;
+            if (p >= 0f && p < 1f && from != null && !from.equals(texts[i])) {
+                drawCardFlip(canvas, left, cardsTop, C, texts[i], from, i == 0, label, p);
+                animating = true;
+            } else {
+                drawCardFace(canvas, left, cardsTop, C, texts[i], i == 0, label);
+            }
+        }
+        if (animating) postInvalidateOnAnimation();
+
+        if (hasSec) drawSecLine(canvas, w / 2f, y0 + C + secGapY * C, secSize, secondary, shiftX, shiftY);
+    }
+
+    /**
+     * One flip card (layout, proportions and colours measured on ref/ref_flipcard.png and its close-up):
+     * a rounded dark card with a soft vertical gradient, condensed Rubik Bold digits running from slightly
+     * lighter at the top to slightly darker at the bottom, and a split line across the middle — a thin
+     * black gap with a faint lit lip above it, a short soft bevel highlight below it and small semicircular
+     * hinge notches cut into both side edges. In 12-hour mode the hour card also carries the small AM/PM
+     * label in its lower-left corner (on a small card-coloured plate when it would land on the digits).
+     */
+    private void drawCardFace(Canvas canvas, float left, float top, float C, String text,
+                              boolean hourCard, boolean label) {
+        final float cond = CARD_CONDENSE;
         float r = CARD_RADIUS * C;
 
-        // --- the two cards (soft vertical gradient measured on the reference) ---
-        LinearGradient cg = new LinearGradient(0f, cardsTop, 0f, cardsTop + C,
+        // card body
+        LinearGradient cg = new LinearGradient(0f, top, 0f, top + C,
                 CARD_GRAD_COLORS, CARD_GRAD_STOPS, Shader.TileMode.CLAMP);
         pixelPaint.setShader(cg);
         pixelPaint.setStyle(Paint.Style.FILL);
         pixelPaint.setAlpha(255);
-        rf.set(x0, cardsTop, x0 + C, cardsTop + C);
-        canvas.drawRoundRect(rf, r, r, pixelPaint);
-        float minLeft = x0 + C + CARD_GAP * C;
-        rf.set(minLeft, cardsTop, cardsRight, cardsTop + C);
+        rf.set(left, top, left + C, top + C);
         canvas.drawRoundRect(rf, r, r, pixelPaint);
         pixelPaint.setShader(null);
 
-        // --- digits: Rubik Bold squeezed horizontally, ink centred in each card; the colour runs from
-        // slightly lighter at the top of the digits to slightly darker at the bottom (reference) ---
+        // digits: squeezed horizontally, ink centred in the card
         float em = C * CARD_EM;
-        float baseline = cardsTop + CARD_BASELINE * C;
-        LinearGradient tg = new LinearGradient(0f, cardsTop + 0.127f * C, 0f, baseline,
+        float baseline = top + CARD_BASELINE * C;
+        float midX = left + C / 2f;
+        LinearGradient tg = new LinearGradient(0f, top + 0.127f * C, 0f, baseline,
                 shiftRgb(color, 8), shiftRgb(color, -8), Shader.TileMode.CLAMP);
         paint.setShader(tg);
         paint.setStyle(Paint.Style.FILL);
@@ -836,38 +887,15 @@ public class ClockView extends View {
         paint.setTextSize(em);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setAlpha(255);
-        float hourCx = x0 + C / 2f;
-        float minCx = minLeft + C / 2f;
         canvas.save();
-        canvas.scale(cond, 1f, hourCx, 0f);
-        canvas.drawText(hourText, hourCx, baseline, paint);
+        canvas.scale(cond, 1f, midX, 0f);
+        canvas.drawText(text, midX, baseline, paint);
         canvas.restore();
-        canvas.save();
-        canvas.scale(cond, 1f, minCx, 0f);
-        canvas.drawText(minuteText, minCx, baseline, paint);
-        canvas.restore();
-        if (withSec) {
-            float sx = cardsRight + secGap * C;
-            float slotW = secSlot * C;
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(C * CARD_SEC);
-            canvas.save();
-            canvas.scale(cond, 1f, sx, 0f);
-            for (int i = 0; i < 2; i++) {
-                float preCx = sx + (i + 0.5f) * slotW / cond;
-                canvas.drawText(secondText.substring(i, i + 1), preCx, baseline, paint);
-            }
-            canvas.restore();
-        }
         paint.setShader(null);
 
-        // --- split line, as measured on the reference close-up (ref/ref_flipcard_closeup.png): a thin
-        // black gap across both cards; the upper leaf gets a faint lit lip just above it and the lower
-        // leaf a short soft bevel highlight just below it, so the seam reads as two real card leaves
-        // without a heavy drawn shadow; small semicircular hinge notches are cut into the left and
-        // right edges of both cards at the split line ---
+        // split line: lip above, bevel below, black seam, hinge notches at both card edges
         float lineH = Math.max(1f, CARD_SPLIT_T * C);
-        float lineCy = cardsTop + 0.5f * C;
+        float lineCy = top + 0.5f * C;
         float seamTop = lineCy - lineH / 2f, seamBot = lineCy + lineH / 2f;
         float lip = Math.max(1f, CARD_LIP * C);
         float bevel = Math.max(1f, CARD_BEVEL * C);
@@ -877,30 +905,23 @@ public class ClockView extends View {
                 new int[]{0x24FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
         pixelPaint.setStyle(Paint.Style.FILL);
         pixelPaint.setAlpha(255);
-        for (int ci = 0; ci < 2; ci++) {
-            float cl = ci == 0 ? x0 : minLeft;
-            float cr = ci == 0 ? x0 + C : cardsRight;
-            pixelPaint.setShader(shLip);
-            canvas.drawRect(cl, seamTop - lip, cr, seamTop, pixelPaint);
-            pixelPaint.setShader(shBevel);
-            canvas.drawRect(cl, seamBot, cr, seamBot + bevel, pixelPaint);
-        }
+        pixelPaint.setShader(shLip);
+        canvas.drawRect(left, seamTop - lip, left + C, seamTop, pixelPaint);
+        pixelPaint.setShader(shBevel);
+        canvas.drawRect(left, seamBot, left + C, seamBot + bevel, pixelPaint);
         pixelPaint.setShader(null);
         pixelPaint.setColor(CARD_BG);
         pixelPaint.setAlpha(255);
-        canvas.drawRect(x0, seamTop, cardsRight, seamBot, pixelPaint);
-        // hinge notches: a semicircular bite out of each side of both cards at the split line
+        canvas.drawRect(left, seamTop, left + C, seamBot, pixelPaint);
         float notch = CARD_NOTCH * C;
-        canvas.drawCircle(x0, lineCy, notch, pixelPaint);
-        canvas.drawCircle(x0 + C, lineCy, notch, pixelPaint);
-        canvas.drawCircle(minLeft, lineCy, notch, pixelPaint);
-        canvas.drawCircle(cardsRight, lineCy, notch, pixelPaint);
+        canvas.drawCircle(left, lineCy, notch, pixelPaint);
+        canvas.drawCircle(left + C, lineCy, notch, pixelPaint);
 
-        // --- small AM / PM label, bottom-left inside the hour card (12-hour mode only) ---
-        if (label) {
+        // small AM / PM label, bottom-left inside the hour card (12-hour mode only)
+        if (hourCard && label) {
             String lab = afternoon ? "PM" : "AM";
             float labEm = C * CARD_PM_SIZE;
-            float lLeft = x0 + CARD_PM_LEFT * C;
+            float lLeft = left + CARD_PM_LEFT * C;
             paint.setStyle(Paint.Style.FILL);
             paint.setStrokeWidth(0f);
             paint.setTypeface(cardTf);
@@ -912,17 +933,14 @@ public class ClockView extends View {
             // ink bounds of the hour digits (drawn centred on the card, condensed about the card centre;
             // getTextBounds() is relative to the left-aligned pen, so shift by half the advance)
             paint.setTextSize(em);
-            float advHour = paint.measureText(hourText);
-            paint.getTextBounds(hourText, 0, hourText.length(), rect);
-            float hLeft = hourCx + (rect.left - advHour / 2f) * cond;
-            float hRight = hourCx + (rect.right - advHour / 2f) * cond;
+            float advHour = paint.measureText(text);
+            paint.getTextBounds(text, 0, text.length(), rect);
+            float hLeft = midX + (rect.left - advHour / 2f) * cond;
+            float hRight = midX + (rect.right - advHour / 2f) * cond;
             float hTop = baseline + rect.top, hBot = baseline + rect.bottom;
             float pad = 0.016f * C;
             boolean collide = hRight > lLeft - pad && hLeft < lRight + pad
                     && hBot > lTop - pad && hTop < lBot + pad;
-            // With narrow hour digits such as the reference's “11” the label sits on the bare card.
-            // With wide ones (0x, 2x, 8x …) it would land on the glyph, so it gets a small card-coloured
-            // plate underneath to stay readable.
             if (collide) {
                 pixelPaint.setShader(cg);
                 pixelPaint.setStyle(Paint.Style.FILL);
@@ -941,8 +959,61 @@ public class ClockView extends View {
             canvas.drawText(lab, lLeft - rect.left, baseline, paint);
             canvas.restore();
         }
+    }
 
-        if (hasSec) drawSecLine(canvas, w / 2f, y0 + C + secGapY * C, secSize, secondary, shiftX, shiftY);
+    /**
+     * Split-flap animation for one card, progress p in [0, 1). The old upper half (hinged on the split
+     * line) falls toward the viewer until it is edge-on, uncovering the new upper half; then the new lower
+     * half swings down from edge-on to flat over the old lower half. Both leaves darken as they turn
+     * edge-on, like the leaves of a real split-flap clock lit from above.
+     */
+    private void drawCardFlip(Canvas canvas, float left, float top, float C, String newText, String oldText,
+                              boolean hourCard, boolean label, float p) {
+        final float pivotX = left + C / 2f;
+        final float midY = top + 0.5f * C;
+        final float bot = top + C;
+
+        // static halves: new top behind the falling leaf, old bottom still waiting underneath
+        canvas.save();
+        canvas.clipRect(left, top, left + C, midY);
+        drawCardFace(canvas, left, top, C, newText, hourCard, label);
+        canvas.restore();
+        canvas.save();
+        canvas.clipRect(left, midY, left + C, bot);
+        drawCardFace(canvas, left, top, C, oldText, hourCard, label);
+        canvas.restore();
+
+        if (p < CARD_FLIP_SPLIT) {
+            // upper leaf (old text) falling: scaleY = cos(angle) from 1 down to 0, accelerating
+            float u = Ui.clamp(p / CARD_FLIP_SPLIT, 0f, 1f);
+            float sc = (float) Math.cos(u * Math.PI * 0.5);
+            canvas.save();
+            canvas.clipRect(left, top, left + C, midY);
+            canvas.scale(1f, Math.max(0.001f, sc), pivotX, midY);
+            drawCardFace(canvas, left, top, C, oldText, hourCard, label);
+            pixelPaint.setShader(null);
+            pixelPaint.setStyle(Paint.Style.FILL);
+            pixelPaint.setColor(0xFF000000);
+            pixelPaint.setAlpha(Math.round(CARD_FLIP_SHADE_TOP * (1f - sc)));
+            canvas.drawRect(left, top, left + C, midY, pixelPaint);
+            pixelPaint.setAlpha(255);
+            canvas.restore();
+        } else {
+            // lower leaf (new text) swinging down: scaleY = cos(angle) from 0 up to 1, settling
+            float u = Ui.clamp((p - CARD_FLIP_SPLIT) / (1f - CARD_FLIP_SPLIT), 0f, 1f);
+            float sc = (float) Math.cos((1f - u) * Math.PI * 0.5);
+            canvas.save();
+            canvas.clipRect(left, midY, left + C, bot);
+            canvas.scale(1f, Math.max(0.001f, sc), pivotX, midY);
+            drawCardFace(canvas, left, top, C, newText, hourCard, label);
+            pixelPaint.setShader(null);
+            pixelPaint.setStyle(Paint.Style.FILL);
+            pixelPaint.setColor(0xFF000000);
+            pixelPaint.setAlpha(Math.round(CARD_FLIP_SHADE_BOT * (1f - sc)));
+            canvas.drawRect(left, midY, left + C, bot, pixelPaint);
+            pixelPaint.setAlpha(255);
+            canvas.restore();
+        }
     }
 
     // =====================================================================

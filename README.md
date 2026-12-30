@@ -1,10 +1,27 @@
 # 暗夜时钟 NightClock
 
-把一台老安卓手机变成床头大字时钟的轻量应用。纯黑背景、超大数字、随环境光自动调光（最低到手机的最低背光），可设定每天显示时段，默认桌面 / 开机自启 / 盖锁屏，数字颜色用 HLS 自由调节，时钟大小可缩放；已 root 的手机还可以让充电到 80% 自动停止、降到 20% 自动恢复。
+把一台老安卓手机变成床头大字时钟的轻量应用。纯黑背景、超大数字、随环境光自动调光（最低到手机的最低背光），可设定每天显示时段，默认桌面 / 开机自启 / 盖锁屏，数字颜色用 HLS 自由调节，时钟大小可缩放，界面支持简体中文 / English；已 root 的手机还可以让充电到 80% 自动停止、降到 20% 自动恢复。
 
-- 安装包：[out/NightClock.apk](out/NightClock.apk)（v1.8，349,811 字节 ≈ 342 KB）
+- 安装包：[out/NightClock.apk](out/NightClock.apk)（v1.9，353,907 字节 ≈ 346 KB）
 - 适用系统：Android 4.4（API 19）及以上，targetSdk 35
 - 无第三方库、无网络权限、无广告
+
+## 截图
+
+以下均为 v1.9 在 Redmi K30 Ultra（2400×1080 横屏，Android 12 / MIUI 14）上的真机截图，完整 18 张保存在 [docs/screenshots/](docs/screenshots/)（用带临时调试钩子的同源构建拍摄，界面与绘制代码与正式版相同；截图中的时间固定为 21:08:36）。
+
+![翻页卡：时 · 分 · 秒三张同样的翻页卡](docs/screenshots/03-flip-cards.png)
+
+![翻页动画逐帧：21:08:59 → 21:09:00，上半张翻落、下半张翻下](docs/screenshots/18-flip-animation.png)
+
+| 时钟样式 | 设置页（中文） | 设置页（English） |
+| --- | --- | --- |
+| ![液晶](docs/screenshots/01-home-lcd.png) | ![设置页顶部：语言 · Language](docs/screenshots/10-settings-zh-top.png) | ![English settings](docs/screenshots/15-settings-en-top.png) |
+| ![大数字](docs/screenshots/02-big-digits.png) | ![时钟大小滑块](docs/screenshots/11-settings-zh-clock-size.png) | ![Clock size](docs/screenshots/16-settings-en-clock-size.png) |
+| ![点阵屏（黄）](docs/screenshots/05-led-panel-yellow.png) | ![充电管理](docs/screenshots/12-settings-zh-charging.png) | ![Charging](docs/screenshots/17-settings-en-charging.png) |
+| ![涂鸦](docs/screenshots/06-marker-g3.png) | ![不 root 方案与系统电池设置](docs/screenshots/13-settings-zh-charging-button.png) | ![English clock：Wed, Dec 30](docs/screenshots/14-english-clock.png) |
+
+其余样式：[04 点阵](docs/screenshots/04-led-dots.png)、[07 胖圆](docs/screenshots/07-bubble-g3.png)、[08 叉点](docs/screenshots/08-x-dots.png)、[09 衬线](docs/screenshots/09-serif-g3.png)。
 
 ## 安装
 
@@ -43,8 +60,9 @@ adb install -r out\NightClock.apk
 - 横屏 / 宽屏：`HH:MM` 单行超大数字，下面一行小字显示「秒 · 日期 星期」。
 - 竖屏 / 窄屏：小时、分钟上下两行，铺满屏幕。
 - 可选：**只显示时间**（隐藏秒、日期，只保留大数字，固定 24 小时显示）、显示秒（秒以同字号接在分钟后面，见下节）、显示日期和星期、**日期显示年份**（如「2026年12月29日 星期二」）、**12 / 24 小时制**、**冒号跳动**（见下）、屏幕方向（自动旋转 / 竖屏 / 横屏）。
-- **冒号跳动**（v1.5，设置页「显示样式」里的开关，默认关闭）：开启后，在**不显示秒**（`时:分`）时，小时和分钟中间的两个点每秒跳动一次——偶数秒亮、奇数秒灭；**显示秒时该开关不生效**，冒号保持常亮（秒数本身已经在逐秒变化）。除「翻页卡」外的 8 种样式都适用（大数字的方形点、液晶 / 涂鸦 / 胖圆 / 衬线的圆点、点阵 / 点阵屏的单列两个 LED、叉点的两个 × 点）；「翻页卡」没有冒号（由两张卡片替代），该开关对它不生效。
+- **冒号跳动**（v1.5，设置页「显示样式」里的开关，默认关闭）：开启后，在**不显示秒**（`时:分`）时，小时和分钟中间的两个点每秒跳动一次——偶数秒亮、奇数秒灭；**显示秒时该开关不生效**，冒号保持常亮（秒数本身已经在逐秒变化）。除「翻页卡」外的 8 种样式都适用（大数字的方形点、液晶 / 涂鸦 / 胖圆 / 衬线的圆点、点阵 / 点阵屏的单列两个 LED、叉点的两个 × 点）；「翻页卡」没有冒号（由两张或三张翻页卡替代），该开关对它不生效。
 - 9 种时钟样式（大数字 / 液晶 / 翻页卡 / 点阵 / 点阵屏 / 涂鸦 / 胖圆 / 叉点 / 衬线，见下节），在设置页「时钟样式」里点选，每个选项都是实时的小预览。
+- **翻页卡的翻页动画**（v1.9）：每次数字变化（秒卡每秒，分卡 / 小时卡在进位时）播放 430 ms 的分体翻页——上半张旧数字沿中线翻落并逐渐压暗，露出新数字的上半；随后下半张新数字从折线处翻下盖住旧数字的下半。同时只有变化的卡片在动；显示秒时秒数就是第三张同样的翻页卡（时 · 分 · 秒），不再是分钟卡右侧的小号数字。
 - **时钟大小**（v1.8，设置页「显示样式」卡片第一条滑块）：30%–100%（默认 100%，步进 1%），整块时钟（数字、冒号、秒、日期小字、AM/PM）以屏幕中心为基准等比缩放并保持居中；主时钟与设置页顶部预览同步变化，样式卡片的小预览保持 100%。
 - 防烧屏微移：每分钟把整个时钟轻轻偏移几像素（±约 6 dp），默认开启。
 
@@ -56,7 +74,7 @@ v1.7：「翻页灰」改名为「大数字」；新增「翻页卡」（按 `re
 | --- | --- | --- | --- |
 | 0 | 大数字（原「翻页灰」） | 浅灰 `#D8D8D8` | 圆角重黑体（字重 800 + 3% 圆角描边），数字墨宽 ≈ 0.60×字高，字间距 0.075、冒号两侧 0.19；方形圆角冒号点（直径 0.097 字高，位于 0.359 / 0.609 字高处）；**没有翻页切线**，竖线/切线已按你的要求去掉；v1.5 起每个数字占固定等宽格（按 0–9 中最宽的字形），整行位置和大小不随数字变化 |
 | 1 | 液晶 | 浅灰白 `#E8E8E8`（从参考图亮段像素取中位数实测） | 按「10:30」参考图重做的七段液晶，整套段形完全统一：每一段都是同一种六边形长条——厚度一律 0.100×字高，两端都是 45° 尖角（倒角 = 厚度的一半）；横段与竖段在接头处沿平行的 45° 斜边相遇，各处斜缝等宽 0.032×字高（上/中/下横段长度一致，左右竖段长度一致，中缝对称）；数字格宽 0.46×字高，圆形冒号点直径 0.089，圆心在 0.303 / 0.714 字高处；数字间距 0.122、冒号两侧 0.138 字高；没有额外竖线、温度/电量栏或装饰 |
-| 2 | 翻页卡（v1.7） | 浅灰 `#E0E0E0`，数字自带上亮下暗渐变（`#E8E8E8` → `#D8D8D8`） | 按 `ref/ref_flipcard.png` 实测重做：两块圆角深灰方形卡片（底色 `#161616` 上下轻微渐变、圆角 0.085×卡宽，参考图 22/259px），卡片中线有一条 0.0077×卡宽（参考图 2px）的近黑切线，画在数字上层；切线按特写参考图 `ref/ref_flipcard_closeup.png` 逐像素实测定稿：紧贴切线上沿是一条 0.007×卡宽的很淡受光边（白色 0→4%，参考图亮度 21→27），下沿是一条 0.006×卡宽、柔和的亮边（白色 14%→0，参考图 20→49→41→28→19），卡片左右两侧中线处各切一个半径 0.0325×卡宽的半圆铰链缺口（参考图 22/678px），不再叠加大面积阴影渐变——干净的两层卡片叠缝，像参考图特写一样真实；数字为 Rubik Bold（SIL OFL，`assets/fonts/rubik_bold.ttf`，用 fontTools 从官方可变字体实例化到 wght=700）横向压窄到 0.69，字身 1.058×卡宽、基线 0.870×卡宽 → 数字墨高 ≈ 0.74×卡宽并与卡片垂直居中；每张卡的水平间距 v1.7 按要求加大到 0.16×卡宽（参考图原为 0.081），分钟与秒之间同样 0.16×卡宽；12 小时制时小时卡左下角显示小号 `AM/PM`（0.105×卡宽 Rubik Bold 压窄 0.80，墨左 0.0734×卡宽、底边与数字基线齐平），遇到 `0x / 2x / 8x` 这类宽数字会压到字形时自动在标签下垫一块卡片色圆角底板保持可读（参考图的 `11` 这种窄数字不垫）；显示秒时秒数缩小（0.42×卡宽 em）排在分钟卡右侧，两个秒数字各占一个「0」宽的固定槽位并居中——整块时钟的尺寸和位置每秒完全不变，不会随秒数跳动；日期小字在下方居中；无冒号 |
+| 2 | 翻页卡（v1.7，v1.9 重做秒卡与翻页动画） | 浅灰 `#E0E0E0`，数字自带上亮下暗渐变（`#E8E8E8` → `#D8D8D8`） | 按 `ref/ref_flipcard.png` 实测重做：圆角深灰方形卡片（底色 `#161616` 上下轻微渐变、圆角 0.085×卡宽，参考图 22/259px），卡片中线有一条 0.0077×卡宽（参考图 2px）的近黑切线，画在数字上层；切线按特写参考图 `ref/ref_flipcard_closeup.png` 逐像素实测定稿：紧贴切线上沿是一条 0.007×卡宽的很淡受光边（白色 0→4%，参考图亮度 21→27），下沿是一条 0.006×卡宽、柔和的亮边（白色 14%→0，参考图 20→49→41→28→19），卡片左右两侧中线处各切一个半径 0.0325×卡宽的半圆铰链缺口（参考图 22/678px），不再叠加大面积阴影渐变——干净的两层卡片叠缝，像参考图特写一样真实；数字为 Rubik Bold（SIL OFL，`assets/fonts/rubik_bold.ttf`，用 fontTools 从官方可变字体实例化到 wght=700）横向压窄到 0.69，字身 1.058×卡宽、基线 0.870×卡宽 → 数字墨高 ≈ 0.74×卡宽并与卡片垂直居中；每张卡的水平间距 0.16×卡宽（v1.7 按要求由参考图的 0.081 加大）。**v1.9：显示秒时共三张等大的卡（时 · 分 · 秒），卡间距同为 0.16×卡宽，整组居中**——秒不再是分钟卡右侧的小号数字；不显示秒时仍是两张卡。12 小时制时小时卡左下角显示小号 `AM/PM`（0.105×卡宽 Rubik Bold 压窄 0.80，墨左 0.0734×卡宽、底边与数字基线齐平），遇到 `0x / 2x / 8x` 这类宽数字会压到字形时自动在标签下垫一块卡片色圆角底板保持可读（参考图的 `11` 这种窄数字不垫）；日期小字在下方居中；无冒号。**翻页动画（v1.9）**：数字变化时该卡播放 430 ms 的分体翻页（`CARD_FLIP_MS=430`，前 40% 翻上叶 `CARD_FLIP_SPLIT=0.40`）——上半张旧数字以中线为轴 `scaleY = cos(u·π/2)` 从 1 翻落到 0，同时叠一层逐渐加深的黑色遮罩（最大 alpha 150）模拟背光，下面露出静止的新数字上半；随后下半张新数字以中线为轴 `scaleY = cos((1−u)·π/2)` 从 0 翻下到 1 盖住静止的旧数字下半（遮罩最大 alpha 120）——即经典机场翻页牌（split-flap）的两段式动作；动画用 `SystemClock.uptimeMillis()` 计时 + `postInvalidateOnAnimation()` 逐帧重绘，首次显示不播放，只有数字真正变化的卡片才翻（例如 21:08:59 → 21:09:00 时分钟卡与秒卡翻、小时卡不动） |
 | 3 | 点阵（v1.7） | 浅灰 `#D8D8D8`（同大数字），可改成参考图的黄 `#FCF30A` / 红 `#FF2A2A` | 按 `ref/ref_dots.png` 的 LED 点阵屏重做，**纯黑背景**：只点亮需要的 LED，未点亮的格子保持纯黑不画任何东西。7 行圆形 LED 矩阵，数字为 5×7 点阵字体（`DOT_GLYPHS`，0 带斜杠同参考图；数字 **3 的中间一横按反馈右移一格**，落在第 2、3 列），每字 5 列、字间 1 列、冒号为 1 列两个 LED（第 2、4 行），`HH:MM` 共 25 列 × 7 行、`HH:MM:SS` 共 39 列 × 7 行，正方形点距按可用宽高取最大并居中。点亮的使用样式颜色发光：径向渐变灯珠（中心偏白 30% 的高光 → 颜色 → 边缘 0.84 亮度，直径 0.80×点距）外加直径 1.30×点距的径向柔光光晕（`0x66→0x4A→0x1A→0`），相邻亮灯的光晕自然叠亮；冒号跳动时冒号的两个 LED 直接熄灭（回到纯黑）；字形固定，每秒不跳动；显示秒、12 小时制左上角 `AM/PM`、日期小字与大数字相同 |
 | 4 | 点阵屏（v1.7） | 同点阵 `#D8D8D8`，可调 | 与「点阵」同一套 7 行 LED 矩阵、5×7 字形和灯珠画法，但**未点亮的 LED 以 27% 亮度的同色系暗淡圆点保留**（直径 0.68×点距，`DOT_OFF_LEVEL=0.27`），整块点阵屏始终可见——即之前带灰色暗点背景的那一版，现单独作为一个样式；冒号跳动时冒号的两个 LED 熄灭成暗点；除背景暗点外其余与点阵完全相同 |
 | 5 | 涂鸦（v1.7） | 浅灰白 `#E6E6E6`，可调 | 参照 `ref/ref_digits_butano.png` 的橙色马克笔粗涂鸦数字，**只取数字字形**：数字轮廓为 G3 连续的五次 B 样条贝塞尔路径（`assets/digits/butano.txt`，设计单位墨高 1000、y 向下；v1.8 起整条轮廓无角点、完全平滑），运行时解析为 `android.graphics.Path`（EVEN_ODD 填充）按样式颜色绘制，任意字号都平滑；数字格宽 0.865 字高、冒号两侧 0.58 字高，圆点冒号（直径 0.19 字高，圆心 0.33 / 0.67 字高）；纯黑背景（不带参考图的橙底色块） |
@@ -73,11 +91,13 @@ v1.7：「翻页灰」改名为「大数字」；新增「翻页卡」（按 `re
   6. 运行时 `GlyphPaths.java` 新增 `Q`（五次 Bézier）解析：每段五次曲线用 Bernstein 形式求位置与一阶导数，在 t = k/10 处切成 **10 段三次 Hermite→Bézier**（`cubicTo` 画出，与精确五次曲线的最大偏差约 0.0014 设计单位，即 1000 单位字高的百万分之一量级），`Path` 仍是纯 API 1 的 `moveTo / lineTo / cubicTo / close`。
   7. `tools/check_g3.py` 逐段解析资源并在每个连接处数值核对：涂鸦 917 个光滑连接（0 角点）最大切线角误差 0.0011°、曲率相对误差 0.05%、dκ/ds 0.005%；胖圆 1551 个连接（0 角点）0.0024° / 0.26% / 0.10%；衬线 609 个光滑连接 + 68 个设计角点，0.0029° / 0.55% / 0.28%。与参考图轮廓的 IoU：涂鸦 0.961（预平滑有意抹掉了参考图上的小扇贝边，v1.7 potrace 为 0.976）、胖圆 0.986（0.984）、衬线 0.976（0.966）。`tools/preview_digits.py` 可把任一资源渲染成 PNG 预览（`python tools/preview_digits.py` 出全部 0–9，`python tools/preview_digits.py serif 09:31:05` 出高分辨率单图）。
 
-- **秒数排在分钟后面**：开启「显示秒」时，秒以和时、分完全相同的字号和样式接在分钟后面（`时:分:秒`，如 `16:43:05`），不再用小字单独显示；关闭「显示秒」则只显示 `时:分`（翻页卡样式例外：秒以小号数字排在分钟卡右侧）。**横屏和竖屏都是一整行**（`HH:MM:SS` / `HH:MM`），竖屏不再拆成上下两行——数字按屏幕宽度自动缩小以适应一行。
+- **v1.9：翻页卡改为三张等大的卡 + 分体翻页动画**。`ClockView.drawCard` 由「两张卡 + 右侧小号秒」重写为 `n = withSec ? 3 : 2` 张等大的卡（`pairW = n + (n−1)×0.16`，整组水平居中），新增 `drawCardFace()`（画一张完整的静态卡：渐变底、Rubik 数字、切线 / 唇边 / 亮边 / 铰链缺口、小时卡的 AM/PM 标签与垫板）和 `drawCardFlip()`（画一张正在翻的卡，见 §1.1 的 430 ms 两段式动作）；`applyMillis` 在数字变化时用 `startCardFlip()` 记录旧值，帧循环按 `SystemClock.uptimeMillis()` 算进度 `p`，`0 ≤ p < 1` 时画翻页并在结束时 `postInvalidateOnAnimation()` 请求下一帧。旧的 `CARD_SEC / CARD_SEC_GAP` 小号秒常量已删除。设置页、顶部预览与主时钟共用同一套绘制代码，样式卡片的小预览也是三卡翻页钟。
+
+- **秒数排在分钟后面**：开启「显示秒」时，秒以和时、分完全相同的字号和样式接在分钟后面（`时:分:秒`，如 `16:43:05`），不再用小字单独显示；关闭「显示秒」则只显示 `时:分`。**翻页卡（v1.9）也只有两张 / 三张等大的翻页卡**：显示秒时秒数就是第三张同样的翻页卡（时 · 分 · 秒，见 §1.1），不再有小号秒数字。**横屏和竖屏都是一整行**（`HH:MM:SS` / `HH:MM`），竖屏不再拆成上下两行——数字按屏幕宽度自动缩小以适应一行。
 - 下方的小字只用来显示日期和星期（如「12月29日 星期二」，可加年份）；关闭「显示日期和星期」或开启「只显示时间」后小字消失。
-- **12 / 24 小时制**：设置页「显示样式」卡片里用「小时制」两个选项切换 `12 小时制` / `24 小时制`（默认 24 小时制）。12 小时制下时、分、秒按 12 小时显示：大数字 / 液晶 / 点阵 / 点阵屏 / 涂鸦 / 胖圆 / 叉点 / 衬线在左上角显示 `AM / PM`，翻页卡把 `AM / PM` 显示在小时卡左下角（24 小时制下都不显示）；「只显示时间」时固定按 24 小时显示，以保证画面只有时间本身。
+- **12 / 24 小时制**：设置页「显示样式」卡片里用「小时制」两个选项切换 `12 小时制` / `24 小时制`（默认 24 小时制）。12 小时制下时、分、秒按 12 小时显示：大数字 / 液晶 / 点阵 / 点阵屏 / 涂鸦 / 胖圆 / 叉点 / 衬线在左上角显示 `AM / PM`，翻页卡把 `AM / PM` 显示在小时卡左下角（24 小时制下都不显示；v1.9 显示秒的三卡布局里也一样在小时卡左下角）；「只显示时间」时固定按 24 小时显示，以保证画面只有时间本身。
 - **选择样式会同时套用该样式的参考配色**（`Prefs.setClockStyle` 同步写入颜色，HLS 滑块与色值随即更新），之后仍可在「数字颜色」里用预设色、HLS 滑块或 Hex 输入继续微调（九种样式的参考色：#D8D8D8、#E8E8E8、#E0E0E0、#D8D8D8、#D8D8D8、#E6E6E6、#E8E8E8、#E0E0E0、#ECECEC）；样式卡片里每种样式的小预览始终用各自的参考色绘制。
-- 竖屏时九种样式都保持单行显示（想在大屏竖屏上得到更大的数字，可以在设置里关闭「显示秒」，只留 `时:分`）；翻页卡在竖屏下也是两张卡片并排。
+- 竖屏时九种样式都保持单行显示（想在大屏竖屏上得到更大的数字，可以在设置里关闭「显示秒」，只留 `时:分`）；翻页卡在竖屏下也是卡片并排（显示秒三张、不显示秒两张）。
 - **大数字（原翻页灰）不左右跳动**（v1.5）：每个数字都在同样宽度的格子里居中，整行宽度、字号和居中位置只跟位数（`HH:MM` 或 `HH:MM:SS`）有关，跟当前显示的是哪几个数字无关——显示秒时秒数变化不再让整行每秒左右移动或忽大忽小（以前数字「1」较窄，整行会跟着重新居中）。液晶、点阵、点阵屏、叉点固定格宽，涂鸦 / 胖圆 / 衬线按满载位数（`HH:MM` 4 位或 `HH:MM:SS` 6 位）的整行宽度一次算定字号并居中，位置同样稳定。
 - 涂鸦 / 胖圆 / 衬线的字号：`hD = min(可用宽 / K, 可用高 / 高度分母)`，`K = n×格宽 + (n/2−1)×冒号宽`，高度分母 = 1 +（AM/PM ? 0.24）+（秒 ? 0.24 + 0.8×0.17），即数字墨高占主体，有 AM/PM 时上方留 0.24 字高、有秒时下方留出秒与日期小字的位置；数字以墨高 1000 的设计坐标经 `canvas.translate + scale(hD/1000) + drawPath` 绘制。
 - 大数字的横向压缩比例由目标墨宽比例反推（`condense = aspect × (cap + stroke) / (w0 + stroke)`，按实际字体测量），换机换字体也能保持参考图的字宽与间距比例。
@@ -154,6 +174,15 @@ v1.7：「翻页灰」改名为「大数字」；新增「翻页卡」（按 `re
 - **主题 / 启动画面 / 图标**：`colorAccent` 改为 `#AAC7FF`；`values-v31` 增加 Android 12+ 系统启动画面（纯黑底 + 应用图标）；`mipmap-anydpi-v33` 增加 Android 13+ 单色主题图标（`ic_launcher_mono`，时钟表盘剪影）；应用图标里的蓝色由 `#7FDBFF` 改为 M3 蓝 `#AAC7FF`（矢量前景与 `tools/make_icons.py` 生成的各密度 PNG 同步更新）。
 - `targetSdk` 由 34 升到 35（Android 15，强制边到边），`compileSdk` 仍为 36，`minSdk` 仍为 19。
 
+### 8. 语言：简体中文 / English（v1.9）
+
+- 设置页列表最上方新增「语言 · Language」卡片，三个选项：**跟随系统**（默认）/ **中文** / **English**。跟随系统时按设备语言判断：系统语言以 `zh` 开头显示中文，其余显示 English（`Lang.apply()`）。
+- **点选立即生效，无需重启**：`prefs.setLanguage(idx)` 后 `ClockActivity.onLanguageChanged()` 就地重建整个设置页（旧面板移除、新面板按新语言构建、列表回到顶部、预览与各卡片刷新），主时钟、齿轮按钮的无障碍描述、充电状态文案、页脚版本行同步切换；设置页保持打开，不闪屏、不丢状态。
+- 翻译覆盖全部界面文案：设置页标题、分组卡片、每条说明与脚注、语言卡片、样式提示、充电管理（含「不 root 的替代方案」与状态文案）、显示时段、按钮文字、页脚、无障碍描述等（`SettingsPanel` / `ChargingController` / `GearButton` / `M3Switch` / `ClockActivity`，统一写成 `Lang.t("中文", "English")`）。
+- **日期**随语言切换格式（`ClockView`）：中文 `12月30日 星期三` / `2026年12月30日 星期三`；English `Wed, Dec 30` / `Wed, Dec 30, 2026`（`EEE, MMM d` / `EEE, MMM d, yyyy`，Locale.US）。12 小时制的 `AM / PM` 中英文相同。
+- **应用名**：`res/values/strings.xml` 为「暗夜时钟」，新增 `res/values-en/strings.xml` 为 `NightClock`——系统语言为英文时桌面图标与最近任务里显示 NightClock，中文系统显示暗夜时钟。
+- 偏好键 `language`：`0` 跟随系统、`1` 中文、`2` English（`Prefs.LANG_SYSTEM / LANG_ZH / LANG_EN`）。
+
 ## 重新编译
 
 无需 Gradle / Android Studio，只需要 JDK 17 和 Android SDK（build-tools 34.0.0、platform android-36）：
@@ -182,9 +211,10 @@ NightClock/
 │  ├─ AndroidManifest.xml
 │  ├─ java/com/nightclock/app/
 │  │  ├─ ClockActivity.java     主界面、亮屏/沉浸式、光线传感与亮度防闪烁（2.5 秒确认延迟 + 死区 + 渐变动画）、时段状态机、打开系统电池设置
-│  │  ├─ ClockView.java         自绘时钟 9 种样式：大数字（原翻页灰，固定等宽格）、液晶、翻页卡（Rubik Bold 资源字体 + 双卡片 + 切线）、点阵（纯黑底 LED 点阵，3 中横右移）、点阵屏（保留 27% 暗点背景的 LED 点阵）、涂鸦 / 胖圆 / 衬线（参考图数字的 G3 连续五次样条贝塞尔路径）、叉点（× 形线段点阵）；冒号跳动、AM/PM、秒排在分钟后（HH:MM:SS；翻页卡为分钟卡右侧小号秒），横竖屏均为单行、防烧屏偏移、时钟大小缩放（v1.8）
+│  │  ├─ ClockView.java         自绘时钟 9 种样式：大数字（原翻页灰，固定等宽格）、液晶、翻页卡（Rubik Bold 资源字体 + 圆角深灰卡 + 切线；v1.9 显示秒时三张等大的卡 + 430 ms 分体翻页动画）、点阵（纯黑底 LED 点阵，3 中横右移）、点阵屏（保留 27% 暗点背景的 LED 点阵）、涂鸦 / 胖圆 / 衬线（参考图数字的 G3 连续五次样条贝塞尔路径）、叉点（× 形线段点阵）；冒号跳动、AM/PM、秒排在分钟后（HH:MM:SS；翻页卡为第三张同样的卡），横竖屏均为单行、防烧屏偏移、时钟大小缩放（v1.8）、日期英/中格式（v1.9）
+│  │  ├─ Lang.java              中英文切换小工具：apply(pref) 按 跟随系统 / 中文 / English 选定语言，isEnglish()，t(zh, en)
 │  │  ├─ GlyphPaths.java       读取并解析 assets/digits/*.txt 的路径文本（M/L/C/Q/Z）为 `Path[10]`（EVEN_ODD 填充）；五次 Bézier `Q` 运行时切成 10 段三次 Bézier（最大偏差约 0.0014 设计单位）
-│  │  ├─ SettingsPanel.java     程序化构建的设置面板（固定标题+预览卡 + 可滚动列表；HLS/Hex 颜色、亮度、时段、九样式、时钟大小、充电及非 root 说明、系统）
+│  │  ├─ SettingsPanel.java     程序化构建的设置面板（固定标题+预览卡 + 可滚动列表；语言卡片、HLS/Hex 颜色、亮度、时段、九样式、时钟大小、充电及非 root 说明、系统；v1.9 全文中英文）
 │  │  ├─ Prefs.java             SharedPreferences 配置读写
 │  │  ├─ Hls.java               纯 Java 的 HLS ↔ RGB 颜色转换
 │  │  ├─ ChargeLogic.java       纯 Java 的充电控制策略与 root 脚本生成/解析
@@ -201,10 +231,11 @@ NightClock/
 │  │  └─ Ui.java                Material 3 入口 init()、dp / 圆角背景 / 水波纹 / 中等字重等小工具
 │  ├─ assets/fonts/             rubik_bold.ttf（翻页卡的 Rubik Bold 静态实例，SIL OFL）+ Rubik-OFL.txt 许可证
 │  ├─ assets/digits/            butano.txt / goodgirl.txt / serif.txt：涂鸦 / 胖圆 / 衬线三种样式的数字 G3 连续五次样条贝塞尔路径（`tools/make_digit_paths.py` 生成，纯文本 `M/L/Q/Z`，v1.8 重写）
-│  └─ res/                      应用名、主题（v21 / v31 启动画面）、图标（各密度 PNG + 自适应图标 + v33 单色图标）
+│  └─ res/                      应用名（values 暗夜时钟 / values-en NightClock）、主题（v21 / v31 启动画面）、图标（各密度 PNG + 自适应图标 + v33 单色图标）
 ├─ ref/                         参考图：ref_flipcard.png（翻页卡，625×390）、ref_flipcard_closeup.png（切线特写，765×716）、ref_dots.png（LED 点阵屏，800×800）、ref_digits_butano.png（涂鸦）、ref_digits_goodgirl.png（胖圆）、ref_digits_xdot.png（叉点）、ref_digits_serif.png（衬线）
 ├─ tools/                       图标脚本 make_icons.py、数字矢量路径生成 make_digit_paths.py（v1.8 重写：numpy / PIL / scipy 的 marching squares + 预平滑 + 五次 B 样条最小二乘拟合，`pip install numpy pillow scipy`；不再需要 potracer）、G3 连续性数值检查 check_g3.py、数字路径预览 preview_digits.py、dex 打包脚本 add_dex.py、LogicTest.java
 ├─ build.sh                     一键构建脚本（v1.7 起 aapt2 link 加 `-A app/src/main/assets` 打包字体与数字路径文本）
+├─ docs/screenshots/            v1.9 应用截图 18 张（真机 2400×1080；03 翻页卡三卡、18 翻页动画逐帧拼图、14–17 英文界面）
 ├─ nightclock.keystore          （本地自备的签名密钥，已列入 .gitignore，不提交）
 └─ out/NightClock.apk           成品
 ```
@@ -329,6 +360,15 @@ v1.8（数字曲线改为 G3 连续五次样条；新增「时钟大小」滑块
 - **充电管理 · 不 root 方案**：充电卡片新增「不 root 的替代方案」说明与「打开系统电池设置」按钮（MIUI：`com.miui.securitycenter.action.POWER_SETTINGS` → `PowerSettings`，失败依次退回 `miui.intent.action.POWER_BATTERY` / 系统 `POWER_USAGE_SUMMARY` / `BATTERY_SAVER_SETTINGS`）。真机从应用进程调用该按钮，焦点窗口确认为 `com.miui.securitycenter/com.miui.powercenter.PowerSettings`。调研结论见 §6。
 - 发布前删除全部临时钩子（`DebugStyleReceiver`、`TEMP-DEBUG` 钩子、`NCTEMP` 日志、`dumpprefs / tempSetScale / sysbattery / tempClick / tempHex / TEMP_FIXED` 等），dex 中这些标记计数均为 0；`openSystemBatterySettings / updateSettledLux / AUTO_HOLD_MS / AUTO_DEADBAND / AUTO_FADE_TAU / setClockScale / CLOCK_SCALE_MIN / QUINTIC_PIECES / quinticTo / GlyphPaths` 均在，APK 内含三个新数字资源（84,009 / 140,242 / 60,752 字节）与 `assets/fonts/rubik_bold.ttf`，manifest 无临时 receiver；最终包 v1.8（versionCode 13，349,811 字节，targetSdk 35，minSdk 19，SHA-256 `e3f1664f25a9a1493061c09263ca5facf87369ee474a4feb61ee8543b9a1b8fa`）安装启动正常，界面为「液晶 · 横屏 · 24 小时制 · 显示秒 · 日期」，`fl=KEEP_SCREEN_ON`、`mHoldScreenWindow=ClockActivity`；手机恢复为原状态（液晶 · 横屏 · 24 小时制 · 显示秒 · 日期 · 年份关 · 冒号跳动关 · 显示时段关 · 时钟大小 100%），亮度相关偏好未改动。
 - 未覆盖：光线传感器动态响应的真机测试（见上）；「智能充电保护」开关在 MIUI 齿轮设置页里的具体位置 / 是否对本机型显示未能滚屏确认（MIUI 禁止 adb 注入触摸），仅从安全中心 APK 的文案与类名确认固件包含该功能；Android 4.4–11 真机未复测。
+
+v1.9（中英文双语与「语言」卡片；翻页卡改为时 · 分 · 秒三张等大的卡 + 分体翻页动画；补齐应用截图；真机 Redmi K30 Ultra / Android 12 / MIUI 14 广播、截图与录屏核对）：
+
+- **拍摄截图**（临时调试构建，界面与绘制代码与正式版相同；时间固定 21:08:36，日期 12月30日 星期三）：18 张 2400×1080 截图保存在 `docs/screenshots/`——9 种时钟样式各一张（01–09，点阵屏为黄 `#FCF30A`）、中文设置页 4 张（10 顶部与语言卡片、11 时钟大小滑块、12 充电管理、13 不 root 方案与系统电池设置按钮）、英文界面 4 张（14 英文日期 `Wed, Dec 30` 的液晶时钟、15–17 英文设置页顶部 / 时钟大小 / 充电管理）、翻页动画逐帧拼图 1 张（18，见下）。逐张目视核对无裁切、无英文溢出、无重叠。
+- **中英文切换（i18n）**：设置页最上方「语言 · Language」卡片三个筛选条 `跟随系统 / 中文 / English`，默认跟随系统。广播 `lang 2` → 设置页整体变为英文（标题 `Clock Settings`、`Done`、各卡片与说明、页脚 `NightClock v1.9 · …`），主时钟日期变为 `Wed, Dec 30`，文字无截断、无溢出、无重叠；点选 `中文` 筛选条 → 设置页就地重建回中文、日期回到 `12月30日 星期三`，全程设置页保持打开、无崩溃（logcat 无异常）。主时钟、设置页预览、样式提示、充电管理文案、齿轮按钮描述同步切换。最终包 `aapt2 dump badging`：`application-label='暗夜时钟'`、`application-label-en:'NightClock'`，dex 中 `Lang / isEnglish` 与英文文案均在。
+- **翻页卡三卡布局**：显示秒时横屏为三张等大的卡 `21 08 36`（截图 03），卡间距一致、整组居中，日期小字在下方；点选翻页卡后设置页顶部预览与样式卡片小预览同样是三卡；关闭「显示秒」时回到两张卡 `HH MM`，版式与 v1.7/v1.8 一致；12 小时制的 `PM` 仍显示在小时卡左下角（三卡布局下亦正常）。
+- **分体翻页动画**：`adb shell screenrecord` 录制 8 秒横屏翻页卡（21:08:5x → 21:09:0x），用 ffmpeg 抽出原始帧逐帧查看并拼成 6 帧对照图（`docs/screenshots/18-flip-animation.png`）：分钟卡 08→09 与秒卡 59→00 在同一秒开始翻——上半张旧数字以中线为轴向下翻落、颜色逐渐压暗，下面露出新数字的上半；随后下半张新数字从折线处翻下盖住旧数字的下半，动画结束后卡片静止为新数字；同一时刻未变化的小时卡 `21` 保持静止。这与代码中 `CARD_FLIP_MS=430`、`CARD_FLIP_SPLIT=0.40`、上下叶最大遮罩 alpha 150 / 120 的两段式设计一致。
+- 发布前删除全部临时钩子（`DebugStyleReceiver`、`TEMP-DEBUG` 钩子、`NCTEMP` 日志、manifest 临时 receiver；含本次新增的 `lang` 广播与 `lang0..2` 临时点击），dex 中 `DebugStyleReceiver / TEMP_DEBUG / TEMP-DEBUG / NCTEMP / force_baseline / tempClick / tempHex / TEMP_FIXED / dumpprefs / tempSetScale / sysbattery / tempTick / tempHandleBack / tempWindowActive / tempSettingsOpen / tempSettings / tempHexNormalize` 计数均为 0；`Lang / isEnglish / getLanguage / langChips / openSystemBatterySettings / updateSettledLux / AUTO_HOLD_MS / setClockScale / QUINTIC_PIECES / quinticTo / GlyphPaths / CARD_FLIP_MS / drawCardFlip / drawCardFace / startCardFlip / postInvalidateOnAnimation / dateFormatEn / Clock Settings / Smart charging protection` 均在；APK 内含 `assets/digits/butano.txt (84,009) / goodgirl.txt (140,242) / serif.txt (60,752)` 与 `assets/fonts/rubik_bold.ttf (212,300)`，manifest 无临时 receiver；最终包 v1.9（versionCode 14，353,907 字节，targetSdk 35，minSdk 19，SHA-256 `ce912094cd73cbbfc358216694c16c6c0aa037efb5126cd21d6fb9fc19d32389`）安装启动正常，`fl=KEEP_SCREEN_ON`、`mHoldScreenWindow=ClockActivity`、自动亮度生效；手机保持用户自己的状态（涂鸦 · `#E6E6E6` · 横屏 · 24 小时制 · 显示秒 · 日期 · 年份关 · 冒号跳动关 · 显示时段关 · 时钟大小 100% · 语言跟随系统），亮度相关偏好未改动。
+- 未覆盖：英文系统语言下「跟随系统」的自动选择（测试时通过应用内切换验证英文界面）；翻页动画是录屏抽帧逐帧核对的，未以人眼实时观看全部帧；Android 4.4–11 真机未复测。
 
 v1.2.1–v1.2.3 修复（真机发现）：
 

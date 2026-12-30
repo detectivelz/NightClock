@@ -34,7 +34,7 @@ public class M3Switch extends View {
         d = c.getResources().getDisplayMetrics().density;
         setClickable(true);
         setFocusable(true);
-        setContentDescription("开关");
+        setContentDescription(Lang.t("开关", "Switch"));
     }
 
     public void setOnCheckedChangeListener(OnCheckedChangeListener l) {
