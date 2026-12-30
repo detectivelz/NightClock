@@ -196,6 +196,7 @@ public class ClockView extends View {
     private boolean clockVisible = true;
     private boolean previewMode = false;
     private boolean colonBlink = false;
+    private float clockScale = 1f;        // 1 = auto-fit maximum, smaller = shrink around the screen centre
 
     private String hourText = "00";
     private String minuteText = "00";
@@ -321,6 +322,16 @@ public class ClockView extends View {
         }
     }
 
+    /** Overall clock size: 1 is the largest size that fits the screen, smaller values shrink the whole
+     *  clock (digits, colon, AM/PM, date line) proportionally around the centre. */
+    public void setClockScale(float s) {
+        s = Ui.clamp(s, 0.1f, 1f);
+        if (Math.abs(this.clockScale - s) > 1e-4f) {
+            this.clockScale = s;
+            invalidate();
+        }
+    }
+
     public void setTime(long millis) {
         applyMillis(millis);
     }
@@ -388,6 +399,14 @@ public class ClockView extends View {
         // Epoch seconds have the same parity as wall-clock seconds (all time zones are whole minutes).
         boolean colonOn = !colonBlink || withSec || lastMillis < 0 || ((lastMillis / 1000L) & 1L) == 0L;
 
+        // 时钟大小：1 = 自动铺满可用区域（默认），更小的值把整块时钟按比例缩小并保持屏幕居中
+        final boolean scaled = clockScale < 0.999f;
+        if (scaled) {
+            canvas.save();
+            canvas.translate(w * 0.5f, h * 0.5f);
+            canvas.scale(clockScale, clockScale);
+            canvas.translate(-w * 0.5f, -h * 0.5f);
+        }
         if (clockStyle == Prefs.STYLE_LCD) {
             drawLcd(canvas, w, h, withSec, secondary, label, shiftX, shiftY, colonOn);
         } else if (clockStyle == Prefs.STYLE_CARD) {
@@ -402,6 +421,7 @@ public class ClockView extends View {
         } else {
             drawGlyphStyle(canvas, w, h, withSec, secondary, label, shiftX, shiftY, colonOn, clockStyle);
         }
+        if (scaled) canvas.restore();
     }
 
     private String digitSeq(boolean withSec) {

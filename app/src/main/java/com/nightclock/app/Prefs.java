@@ -48,6 +48,11 @@ public final class Prefs {
     public static final int DEFAULT_DARK_LUX = 3;
     public static final int DEFAULT_BRIGHT_LUX = 300;
 
+    /** Clock size slider: percentage of the largest size that fits the screen (100 = full auto-fit). */
+    public static final int CLOCK_SCALE_MIN = 30;
+    public static final int CLOCK_SCALE_MAX = 100;
+    public static final int DEFAULT_CLOCK_SCALE = 100;
+
     public static final int MIN_B_LOW = 1, MIN_B_HIGH = 32;
     public static final int MAX_B_LOW = 64, MAX_B_HIGH = 255;
     public static final int DARK_LUX_MAX = 50;
@@ -74,6 +79,7 @@ public final class Prefs {
     private static final String K_SHOW_YEAR = "show_year";
     private static final String K_COLON_BLINK = "colon_blink";
     private static final String K_CHARGE_LIMIT = "charge_limit";
+    private static final String K_CLOCK_SCALE = "clock_scale";
 
     private final SharedPreferences sp;
 
@@ -272,6 +278,15 @@ public final class Prefs {
     public void setClockStyle(int v) {
         int s = Ui.clamp(v, STYLE_FLIP, STYLE_COUNT - 1);
         sp.edit().putInt(K_STYLE, s).putInt(K_COLOR, STYLE_COLORS[s] | 0xFF000000).apply();
+    }
+
+    /** Overall clock size as a percentage of the auto-fit maximum (CLOCK_SCALE_MIN..CLOCK_SCALE_MAX). */
+    public int getClockScalePercent() {
+        return readInt(K_CLOCK_SCALE, DEFAULT_CLOCK_SCALE, CLOCK_SCALE_MIN, CLOCK_SCALE_MAX);
+    }
+
+    public void setClockScalePercent(int v) {
+        sp.edit().putInt(K_CLOCK_SCALE, Ui.clamp(v, CLOCK_SCALE_MIN, CLOCK_SCALE_MAX)).apply();
     }
 
     public int getOrientation() {

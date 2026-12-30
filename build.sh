@@ -26,8 +26,8 @@ echo "[2/6] aapt2 link"
   --java "$BUILD/gen" \
   --min-sdk-version 19 \
   --target-sdk-version 35 \
-  --version-code 12 \
-  --version-name 1.7 \
+  --version-code 13 \
+  --version-name 1.8 \
   --auto-add-overlay
 
 echo "[3/6] javac"

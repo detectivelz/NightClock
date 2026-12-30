@@ -100,6 +100,7 @@ public class SettingsPanel extends FrameLayout {
     private SeekPair spDark;
     private SeekPair spBright;
     private SeekPair spFixed;
+    private SeekPair spScale;       // 时钟大小（30%–100%）
 
     // schedule
     private M3Switch swSchedule;
@@ -239,6 +240,7 @@ public class SettingsPanel extends FrameLayout {
     public void scrollSettingsTo(int y) {
         if (scroll != null) scroll.scrollTo(0, y);
     }
+
 
 
 
@@ -1131,6 +1133,27 @@ public class SettingsPanel extends FrameLayout {
     private void buildDisplaySection() {
         LinearLayout card = card("显示样式");
 
+        spScale = addSlider(card, "时钟大小", Prefs.CLOCK_SCALE_MAX - Prefs.CLOCK_SCALE_MIN,
+                prefs.getClockScalePercent() - Prefs.CLOCK_SCALE_MIN, 0);
+        spScale.bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                int v = progress + Prefs.CLOCK_SCALE_MIN;
+                spScale.value.setText(v + "%");
+                if (binding) return;
+                prefs.setClockScalePercent(v);
+                act.onPrefsChanged();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+            }
+        });
+
         swTimeOnly = addSwitchRow(card, "只显示时间", "隐藏秒、日期和上午/下午，只保留大数字时钟",
                 prefs.isTimeOnly(), 0, new M3Switch.OnCheckedChangeListener() {
                     @Override
@@ -1307,6 +1330,21 @@ public class SettingsPanel extends FrameLayout {
         });
         card.addView(btnChargeRetry, lpWW(8));
 
+        // Non-root alternatives: plain explanation + a shortcut to the system battery page. Nothing here touches charging.
+        card.addView(tv("不 root 的替代方案", 14f, M3.ON_SURFACE_VARIANT, false), lpMW(18));
+        card.addView(tv("未 root 的 Android 不允许第三方应用停止或恢复充电。专卖店的展示机是厂商在零售固件（演示模式）里由系统电源管理直接控制的，普通应用拿不到这个权限。", 12f, Ui.TEXT_TERTIARY, false), lpMW(6));
+        card.addView(tv("① 小米 / 红米自带「智能充电保护」：手机管家 → 电池与省电 → 右上角齿轮「设置」→ 智能充电保护（夜间智能充电模式）。系统会学习充电习惯，长时间充电时先停在约 80%，临近起床再充满；检测到经常饱充时也会自动开启。它由系统自动判断，不能自定义 80% / 20% 阈值。", 12f, Ui.TEXT_TERTIARY, false), lpMW(6));
+        card.addView(tv("② 外部硬件：把充电器插在定时插座 / 智能插座上，用插座断电、来电代替 root 开关（适合长期展示，不建议每天频繁通断）。", 12f, Ui.TEXT_TERTIARY, false), lpMW(6));
+        card.addView(tv("③ 想要严格的 80% 停、20% 启，只能 root 后使用上面的开关。", 12f, Ui.TEXT_TERTIARY, false), lpMW(6));
+        TextView btnSysBattery = pillButton("打开系统电池设置", false);
+        btnSysBattery.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.openSystemBatterySettings();
+            }
+        });
+        card.addView(btnSysBattery, lpWW(8));
+
         card.addView(tv("原理：root 后通过内核节点关闭/开启充电，不用拔线。充电暂停后手机由电池供电，电量降到 20% 会自动恢复，到 80% 再次停止。请保持本应用运行（设为默认桌面最稳）；若要关闭此功能或卸载应用，请先关闭此开关或重启手机，让充电恢复正常。",
                 12f, Ui.TEXT_TERTIARY, false), lpMW(10));
 
@@ -1361,7 +1399,7 @@ public class SettingsPanel extends FrameLayout {
     }
 
     private void buildFooter() {
-        TextView footer = tv("暗夜时钟 v1.7 · 轻触屏幕显示右下角的齿轮按钮，点齿轮打开设置", 12f, M3.OUTLINE, false);
+        TextView footer = tv("暗夜时钟 v1.8 · 轻触屏幕显示右下角的齿轮按钮，点齿轮打开设置", 12f, M3.OUTLINE, false);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
         lp.topMargin = dp(18);
@@ -1410,6 +1448,8 @@ public class SettingsPanel extends FrameLayout {
         swDate.setChecked(prefs.isShowDate());
         swYear.setChecked(prefs.isShowYear());
         swBurn.setChecked(prefs.isAntiBurnIn());
+        spScale.bar.setProgress(prefs.getClockScalePercent() - Prefs.CLOCK_SCALE_MIN);
+        spScale.value.setText(prefs.getClockScalePercent() + "%");
         swCharge.setChecked(prefs.isChargeLimitEnabled());
         refreshChips();
         refreshScheduleWidgets();

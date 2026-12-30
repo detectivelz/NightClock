@@ -49,8 +49,20 @@ public class ClockActivity extends Activity implements SensorEventListener {
     private static final float UI_BRIGHTNESS_FLOOR = 0.32f;
     /** 1/255: the lowest non-zero backlight step a window can request. */
     private static final float ABSOLUTE_MIN_BRIGHTNESS = 1f / 255f;
-    /** Time constant (seconds) for smoothing ambient light changes. */
-    private static final float LUX_TAU = 0.45f;
+    /** Time constant (seconds) of the fast low-pass filter on the ambient light reading (log10 lux). */
+    private static final float LUX_TAU = 0.5f;
+    /**
+     * Anti-flicker for auto brightness: a change of the ambient reading has to persist for this long
+     * (and stay outside AUTO_DEADBAND) before it may move the backlight. Passing shadows, a hand waving
+     * over the phone or sensor noise therefore never make the screen flicker.
+     */
+    private static final long AUTO_HOLD_MS = 2500L;
+    /** Auto-brightness dead band in window-brightness units (about 3 of 255 backlight steps). */
+    private static final float AUTO_DEADBAND = 3f / 255f;
+    /** Fade time constant (seconds) while the brightness follows the ambient light: slow and calm. */
+    private static final float AUTO_FADE_TAU = 1.1f;
+    /** Fade time constant (seconds) for UI-driven changes (settings / gear floor, schedule, fixed brightness). */
+    private static final float UI_FADE_TAU = 0.22f;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Prefs prefs;
@@ -75,13 +87,18 @@ public class ClockActivity extends Activity implements SensorEventListener {
     private SensorManager sensorManager;
     private Sensor lightSensor;
     private boolean hasSensor = false;
-    private float smoothedLogLux = Float.NaN;
+    private float smoothedLogLux = Float.NaN;   // fast low-pass of the sensor reading (shown as 环境光)
+    private float settledLogLux = Float.NaN;    // debounced value that actually drives the auto brightness
+    private boolean autoTracking = true;        // true while a confirmed change is being followed
+    private long autoPendingSince = -1L;        // uptime when the reading left the dead band, -1 = inside it
     private float lastLux = 0f;
     private long lastSensorNs = 0L;
 
     // brightness fade
     private float targetBrightness = ABSOLUTE_MIN_BRIGHTNESS;
     private float appliedBrightness = Float.NaN;
+    private float fadeTau = UI_FADE_TAU;
+    private long lastFadeMs = 0L;
 
     private PowerManager.WakeLock wakeLock;
     private KeyguardManager.KeyguardLock keyguardLock;
@@ -594,6 +611,48 @@ public class ClockActivity extends Activity implements SensorEventListener {
         if (settingsOpen) refreshSettingsLive();
     }
 
+    /**
+     * Debounce for auto brightness (runs every brightness tick). The fast-filtered reading only
+     * becomes the "settled" value that drives the screen once it has stayed outside a small dead band
+     * around the settled value for AUTO_HOLD_MS. Afterwards the settled value keeps following the
+     * reading until the difference falls back inside half the dead band, where it locks again.
+     * Returns true when the settled value changed.
+     */
+    private boolean updateSettledLux() {
+        if (Float.isNaN(smoothedLogLux)) return false;
+        if (Float.isNaN(settledLogLux)) {
+            settledLogLux = smoothedLogLux;
+            autoTracking = true;
+            autoPendingSince = -1L;
+            return true;
+        }
+        float cand = brightnessForLogLux(smoothedLogLux);
+        float settled = brightnessForLogLux(settledLogLux);
+        float diff = Math.abs(cand - settled);
+        long now = SystemClock.uptimeMillis();
+        if (autoTracking) {
+            if (diff < AUTO_DEADBAND * 0.5f) {
+                autoTracking = false;
+                autoPendingSince = -1L;
+                return false;
+            }
+            settledLogLux = smoothedLogLux;
+            return true;
+        }
+        if (diff < AUTO_DEADBAND) {
+            autoPendingSince = -1L;
+            return false;
+        }
+        if (autoPendingSince < 0L) autoPendingSince = now;
+        if (now - autoPendingSince >= AUTO_HOLD_MS) {
+            autoTracking = true;
+            settledLogLux = smoothedLogLux;
+            autoPendingSince = -1L;
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
     }
@@ -601,39 +660,52 @@ public class ClockActivity extends Activity implements SensorEventListener {
     // ======================================================================
     // Brightness
     // ======================================================================
-    private float computeAutoBrightness01() {
+    /** Auto-brightness curve: log10 lux (dark..bright threshold) -> window brightness 0..1. */
+    private float brightnessForLogLux(float logLux) {
         int minB = prefs.getMinBrightness();
         int maxB = Math.max(prefs.getMaxBrightness(), minB);
         float t = 0f;
-        if (!Float.isNaN(smoothedLogLux)) {
+        if (!Float.isNaN(logLux)) {
             double ld = Math.log10(prefs.getDarkLux() + 1.0);
             double lb = Math.log10(Math.max(prefs.getBrightLux(), prefs.getDarkLux() + 1) + 1.0);
             double denom = Math.max(0.05, lb - ld);
-            t = (float) ((smoothedLogLux - ld) / denom);
+            t = (float) ((logLux - ld) / denom);
             t = Ui.clamp(t, 0f, 1f);
         }
         float b = minB + (maxB - minB) * t; // 0..255
         return Ui.clamp(b / 255f, ABSOLUTE_MIN_BRIGHTNESS, 1f);
     }
 
+    /** Auto brightness from the debounced (settled) light value. */
+    private float computeAutoBrightness01() {
+        return brightnessForLogLux(Float.isNaN(settledLogLux) ? smoothedLogLux : settledLogLux);
+    }
+
     private void recomputeTargetBrightness() {
         float t;
+        float tau;
         if (settingsOpen || controlsVisible) {
             // Settings and the gear button must stay readable, even outside the display window.
             t = UI_BRIGHTNESS_FLOOR;
+            tau = UI_FADE_TAU;
         } else if (!windowActive) {
             // Outside the display window: black screen at the dimmest backlight step; the screen stays
             // on (FLAG_KEEP_SCREEN_ON is never dropped) so the start of the window only has to show the clock.
             t = prefs.getMinBrightness() / 255f;
+            tau = UI_FADE_TAU;
         } else if (prefs.isAutoBrightness()) {
             if (hasSensor && !Float.isNaN(smoothedLogLux)) {
                 t = computeAutoBrightness01();
+                tau = AUTO_FADE_TAU;
             } else {
                 t = Math.max(prefs.getMinBrightness(), prefs.getFixedBrightness()) / 255f;
+                tau = UI_FADE_TAU;
             }
         } else {
             t = prefs.getFixedBrightness() / 255f;
+            tau = UI_FADE_TAU;
         }
+        fadeTau = tau;
         targetBrightness = Ui.clamp(t, ABSOLUTE_MIN_BRIGHTNESS, 1f);
     }
 
@@ -641,14 +713,22 @@ public class ClockActivity extends Activity implements SensorEventListener {
         @Override
         public void run() {
             if (!resumed) return;
+            // 1) debounce the ambient reading (delay + dead band) and update the target when it settles
+            if (updateSettledLux()) recomputeTargetBrightness();
+            // 2) ease the backlight toward the target: slow and calm for ambient changes, brisk for UI
+            long now = SystemClock.uptimeMillis();
+            float dt = lastFadeMs > 0L ? (now - lastFadeMs) / 1000f : 0.08f;
+            lastFadeMs = now;
+            dt = Ui.clamp(dt, 0.01f, 0.5f);
             float diff = targetBrightness - appliedBrightness;
             if (Math.abs(diff) > 0.0006f) {
                 float next;
-                if (Math.abs(diff) < 0.006f) {
+                if (Math.abs(diff) < 0.004f) {
                     // Snap once within one 255-step so the minimum (1/255) is reached exactly.
                     next = targetBrightness;
                 } else {
-                    next = appliedBrightness + diff * 0.24f;
+                    float k = 1f - (float) Math.exp(-dt / fadeTau);
+                    next = appliedBrightness + diff * k;
                 }
                 appliedBrightness = next;
                 commitBrightness(next);
@@ -807,6 +887,7 @@ public class ClockActivity extends Activity implements SensorEventListener {
         clockView.setUse24Hour(h24);
         clockView.setClockStyle(style);
         clockView.setColonBlink(colonBlink);
+        clockView.setClockScale(prefs.getClockScalePercent() / 100f);
         clockView.setAntiBurnIn(prefs.isAntiBurnIn());
         clockView.setClockVisible(windowActive);
 
@@ -822,6 +903,7 @@ public class ClockActivity extends Activity implements SensorEventListener {
             pv.setUse24Hour(h24);
             pv.setClockStyle(style);
             pv.setColonBlink(colonBlink);
+            pv.setClockScale(prefs.getClockScalePercent() / 100f);
             pv.setClockVisible(true);
         }
     }
@@ -994,6 +1076,32 @@ public class ClockActivity extends Activity implements SensorEventListener {
         }
         try {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Opens the system battery / power page (MIUI: 手机管家 → 电池与省电 → 设置) for the non-root battery care. */
+    void openSystemBatterySettings() {
+        String[][] miui = {
+                {"com.miui.securitycenter.action.POWER_SETTINGS", "com.miui.securitycenter", "com.miui.powercenter.PowerSettings"},
+                {"miui.intent.action.POWER_BATTERY", "com.miui.securitycenter", "com.miui.powercenter.PowerMainActivity"},
+        };
+        for (String[] t : miui) {
+            try {
+                Intent i = new Intent(t[0]);
+                i.setClassName(t[1], t[2]);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+            return;
+        } catch (Exception ignored) {
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS));
         } catch (Exception ignored) {
         }
     }
